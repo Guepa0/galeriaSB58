@@ -30,14 +30,40 @@ function parseLocalDate(dateStr) {
   return new Date(year, month - 1, day)
 }
 
-function getDriveFiles(folderId) {
-  const url = new URL('https://www.googleapis.com/drive/v3/files')
-  url.searchParams.set('q', `'${folderId}' in parents and trashed = false`)
-  url.searchParams.set('fields', 'files(id,name,mimeType,thumbnailLink,size,webContentLink)')
-  url.searchParams.set('pageSize', '200')
-  url.searchParams.set('orderBy', 'name')
-  url.searchParams.set('key', DRIVE_API_KEY)
-  return fetch(url.toString()).then((r) => r.json())
+//function getDriveFiles(folderId) {
+//  const url = new URL('https://www.googleapis.com/drive/v3/files')
+//  url.searchParams.set('q', `'${folderId}' in parents and trashed = false`)
+//  url.searchParams.set('fields', 'files(id,name,mimeType,thumbnailLink,size,webContentLink)')
+//  url.searchParams.set('pageSize', '200')
+//  url.searchParams.set('orderBy', 'name')
+//  url.searchParams.set('key', DRIVE_API_KEY)
+//  return fetch(url.toString()).then((r) => r.json())
+//}
+
+async function getDriveFiles(folderId) {
+  let allFiles = []
+  let pageToken = null
+
+  do {
+    const url = new URL('https://www.googleapis.com/drive/v3/files')
+    url.searchParams.set('q', `'${folderId}' in parents and trashed = false`)
+    url.searchParams.set('fields', 'nextPageToken, files(id,name,mimeType,thumbnailLink,size,webContentLink)')
+    url.searchParams.set('pageSize', '1000')
+    url.searchParams.set('orderBy', 'name')
+    url.searchParams.set('key', DRIVE_API_KEY)
+    if (pageToken) {
+      url.searchParams.set('pageToken', pageToken)
+    }
+
+    const res = await fetch(url.toString())
+    const data = await res.json()
+    if (data.files && Array.isArray(data.files)) {
+      allFiles = allFiles.concat(data.files)
+    }
+    pageToken = data.nextPageToken
+  } while (pageToken)
+
+  return { files: allFiles }
 }
 
 // Devuelve el archivo "portada.*" si existe en la lista
